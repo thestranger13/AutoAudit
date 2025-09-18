@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from PIL import Image, UnidentifiedImageError
 from pytesseract import TesseractNotFoundError
+from fastapi.staticfiles import StaticFiles
 
 try:
     import fitz  # PyMuPDF for PDFs
@@ -23,8 +24,8 @@ try:
 except Exception:
     DocxDocument = None
 
-from reports.report_service import generate_pdf
-from strategies import load_strategies
+from ..reports.report_service import generate_pdf
+from ..strategies import load_strategies
 
 # -------------------- environment checks --------------------
 _HAS_TESSERACT = True
@@ -127,6 +128,8 @@ def extract_text_and_preview_bytes(
 # -------------------- FastAPI app --------------------
 app = FastAPI(title="AutoAudit Evidence Scanner")
 
+app.mount("/static", StaticFiles(directory=Path(__file__).resolve().parent), name="static")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -140,7 +143,7 @@ RESULTS = ROOT / "results"                   # security/results/...
 TEMPLATES = RESULTS                          # report_template.docx lives here
 OUT_DIR = RESULTS / "reports"                # PDF (or DOCX/TXT) outputs
 PREVIEWS = RESULTS / "previews"              # preview images for evidence
-INDEX_HTML = ROOT / "aa_ui" / "ui.html"      # serve the UI from aa_ui/ui.html
+INDEX_HTML = Path(__file__).resolve().parent / "ui.html"     # serve the UI from aa_ui/ui.html
 
 
 @app.get("/", response_class=HTMLResponse)
